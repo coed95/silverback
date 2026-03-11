@@ -1,31 +1,35 @@
 const queues = new Map();
 
-function getQueue(guildId) {
+function getQueue(guildId)
+{
     if (!queues.has(guildId)) {
-        queues.set(guildId, []);
+        queues.set(guildId, {
+            tracks: [],
+            playing: false,
+        });
     }
 
     return queues.get(guildId);
 }
 
-function add(guildId, track) {
+function addTrack(guildId, track) {
     const queue = getQueue(guildId);
-    queue.push(track);
+    queue.tracks.push(track);
 }
 
-function next(guildId) {
+function nextTrack(guildId) {
     const queue = getQueue(guildId);
-    return queue.shift();
+    return queue.tracks.shift();
 }
 
 function hasTracks(guildId) {
     const queue = getQueue(guildId);
-    return queue.length > 0;
+    return queue.tracks.length > 0;
 }
 
 module.exports = {
     getQueue,
-    add,
-    next,
+    addTrack,
+    nextTrack,
     hasTracks
 };

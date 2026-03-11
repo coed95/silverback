@@ -22,21 +22,16 @@ player.on("error", (error) => {
 player.on(AudioPlayerStatus.Idle, () => {
     const guildId = player.guildId;
 
-    if (!guildId || !queue.hasTracks(guildId)) {
+    if (!guildId) {
         return;
     }
 
-    const nextTrack = queue.next(guildId);
-
-    if (!nextTrack) {
+    if (!queue.hasTracks(guildId)) {
+        queue.getQueue(guildId).playing = false;
         return;
     }
 
-    const resource = createAudioResource(
-        path.join(__dirname, "..", "audio", nextTrack)
-    );
-
-    player.play(resource);
+    playNext(guildId);
 });
 
 function join(message) {
@@ -47,10 +42,8 @@ function join(message) {
         return null;
     }
 
-    const existingConnection = connections.get(message.guild.id);
-
-    if (existingConnection) {
-        return existingConnection;
+    if (connections.has(message.guild.id)) {
+        return connections.get(message.guild.id);
     }
 
     const connection = joinVoiceChannel({
@@ -80,87 +73,70 @@ async function playStream(message, query) {
         });
 
         if (!results.length) {
-            await message.reply("No results found.");
+            message.reply("No results found.");
             return;
         }
 
         const video = results[0];
 
         if (!video || !video.url) {
-            await message.reply("Search failed.");
+            message.reply("Search failed.");
             return;
         }
 
         url = video.url;
         title = video.title;
-    } else {
+    }
+    else {
         url = query;
     }
 
-    console.log("Streaming with yt-dlp:", url);
+    const track = {
+        title,
+        url
+    };
+
+    queue.addTrack(message.guild.id, track);
+
+    const guildQueue = queue.getQueue(message.guild.id);
+
+    if (!guildQueue.playing) {
+        playNext(message.guild.id);
+        message.channel.send(`Now playing: ${title}`);
+    }
+    else {
+        message.channel.send(`Added to queue: ${title}`);
+    }
+}
+
+function playNext(guildId) {
+    const track = queue.nextTrack(guildId);
+
+    if (!track) {
+        queue.getQueue(guildId).playing = false;
+        return;
+    }
 
     const ytDlp = spawn("yt-dlp", [
-        "-f", "bestaudio[ext=webm][acodec=opus]/bestaudio",
-        "-o", "-",
-        url
-    ], {
-        stdio: ["ignore", "pipe", "pipe"]
-    });
-
-    ytDlp.stderr.on("data", (data) => {
-        const text = data.toString().trim();
-        if (text) {
-            console.log("[yt-dlp]", text);
-        }
-    });
-
-    ytDlp.on("error", async (error) => {
-        console.error("yt-dlp process error:", error);
-        try {
-            await message.reply("Failed to start yt-dlp. Check that yt-dlp is installed.");
-        } catch {}
-    });
-
-    ytDlp.on("close", (code) => {
-        if (code !== 0) {
-            console.log(`yt-dlp exited with code ${code}`);
-        }
-    });
+        "-f",
+        "bestaudio[ext=webm][acodec=opus]/bestaudio",
+        "-o",
+        "-",
+        track.url
+    ]);
 
     const resource = createAudioResource(ytDlp.stdout, {
         inputType: StreamType.WebmOpus
     });
 
-    player.guildId = message.guild.id;
+    player.guildId = guildId;
     player.play(resource);
 
-    await message.reply(`Playing: ${title}`);
-}
-
-function play(message, file) {
-    const guildId = message.guild.id;
-
-    queue.add(guildId, file);
-
-    if (player.state.status !== "playing") {
-        const nextTrack = queue.next(guildId);
-
-        if (!nextTrack) {
-            return;
-        }
-
-        const resource = createAudioResource(
-            path.join(__dirname, "..", "audio", nextTrack)
-        );
-
-        player.guildId = guildId;
-        player.play(resource);
-    }
+    queue.getQueue(guildId).playing = true;
 }
 
 module.exports = {
     join,
-    play,
     playStream,
     player
 };
