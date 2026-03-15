@@ -140,8 +140,13 @@ function playNext(guildId, channel) {
     }
 }
 
+function getConnection(guildId) {
+    return connections.get(guildId);
+}
+
 module.exports = {
     join,
     playStream,
-    player
+    player,
+    getConnection
 };
