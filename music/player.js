@@ -99,21 +99,22 @@ async function playStream(message, query) {
     queue.addTrack(message.guild.id, track);
 
     const guildQueue = queue.getQueue(message.guild.id);
+    guildQueue.textChannel = message.channel;
 
     if (!guildQueue.playing) {
         playNext(message.guild.id);
-        message.channel.send(`Now playing: ${title}`);
     }
     else {
         message.channel.send(`Added to queue: ${title}`);
     }
 }
 
-function playNext(guildId) {
+function playNext(guildId, channel) {
+    const guildQueue = queue.getQueue(guildId);
     const track = queue.nextTrack(guildId);
 
     if (!track) {
-        queue.getQueue(guildId).playing = false;
+        guildQueue.playing = false;
         return;
     }
 
@@ -132,7 +133,11 @@ function playNext(guildId) {
     player.guildId = guildId;
     player.play(resource);
 
-    queue.getQueue(guildId).playing = true;
+    guildQueue.playing = true;
+
+    if (guildQueue.textChannel) {
+        guildQueue.textChannel.send(`Now playing: ${track.title}`);
+    }
 }
 
 module.exports = {
