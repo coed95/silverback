@@ -13,8 +13,6 @@ const client = new Client({
     ]
 });
 
-/* command loader */
-
 const commands = new Map();
 
 const commandsPath = path.join(__dirname, "commands");
@@ -29,8 +27,6 @@ for (const file of commandFiles) {
 client.once("clientReady", () => {
     console.log(`Logged in as ${client.user.tag}`);
 });
-
-/* message handler */
 
 client.on("messageCreate", (message) => {
 
@@ -61,7 +57,5 @@ client.on("messageCreate", (message) => {
     }
 
 });
-
-/* login */
 
 client.login(process.env.DISCORD_TOKEN);
