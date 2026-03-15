@@ -27,9 +27,15 @@ function hasTracks(guildId) {
     return queue.tracks.length > 0;
 }
 
+function clearQueue(guildId) {
+    const queue = getQueue(guildId);
+    queue.tracks = [];
+}
+
 module.exports = {
     getQueue,
     addTrack,
     nextTrack,
-    hasTracks
+    hasTracks,
+    clearQueue
 };
