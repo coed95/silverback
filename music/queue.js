@@ -1,11 +1,11 @@
 const queues = new Map();
 
-function getQueue(guildId)
-{
+function getQueue(guildId) {
     if (!queues.has(guildId)) {
         queues.set(guildId, {
             tracks: [],
             playing: false,
+            textChannel: null
         });
     }
 
