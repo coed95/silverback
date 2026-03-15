@@ -35,21 +35,30 @@ player.on(AudioPlayerStatus.Idle, () => {
 });
 
 function join(message) {
-    const voiceChannel = message.member.voice.channel;
+    const userChannel = message.member.voice.channel;
 
-    if (!voiceChannel) {
-        message.reply("Join a voice channel first!");
+    if (!userChannel) {
+        message.reply("Join a voice channel first.");
         return null;
     }
 
-    if (connections.has(message.guild.id)) {
-        return connections.get(message.guild.id);
+    const existingConnection = connections.get(message.guild.id);
+
+    if (existingConnection) {
+        const botChannelId = existingConnection.joinConfig.channelId;
+
+        if (botChannelId !== userChannel.id) {
+            message.reply("You must be in my voice channel to use this command.");
+            return null;
+        }
+
+        return existingConnection;
     }
 
     const connection = joinVoiceChannel({
-        channelId: voiceChannel.id,
-        guildId: voiceChannel.guild.id,
-        adapterCreator: voiceChannel.guild.voiceAdapterCreator
+        channelId: userChannel.id,
+        guildId: message.guild.id,
+        adapterCreator: message.guild.voiceAdapterCreator
     });
 
     connection.subscribe(player);
