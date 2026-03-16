@@ -26,8 +26,12 @@ player.on(AudioPlayerStatus.Idle, () => {
         return;
     }
 
+    const guildQueue = queue.getQueue(guildId);
+
     if (!queue.hasTracks(guildId)) {
-        queue.getQueue(guildId).playing = false;
+        guildQueue.playing = false;
+        guildQueue.currentTrack = null;
+        
         return;
     }
 
