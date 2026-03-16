@@ -20,7 +20,7 @@ Resumes paused playback.
 Shows the currently playing track and upcoming songs.
 
 !stop
-Stops playback and clears the queue.
+Disconnects the bot from the voice channel.
 
 !help
 Shows this help message.`;
