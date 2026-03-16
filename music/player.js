@@ -118,14 +118,17 @@ async function playStream(message, query) {
     }
 }
 
-function playNext(guildId, channel) {
+function playNext(guildId) {
     const guildQueue = queue.getQueue(guildId);
     const track = queue.nextTrack(guildId);
 
     if (!track) {
         guildQueue.playing = false;
+        guildQueue.currentTrack = null;
         return;
     }
+
+    guildQueue.currentTrack = track;
 
     const ytDlp = spawn("yt-dlp", [
         "-f",

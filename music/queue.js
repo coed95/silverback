@@ -5,7 +5,8 @@ function getQueue(guildId) {
         queues.set(guildId, {
             tracks: [],
             playing: false,
-            textChannel: null
+            textChannel: null,
+            currentTrack: null
         });
     }
 
