@@ -132,15 +132,14 @@ function playNext(guildId) {
 
     const ytDlp = spawn("yt-dlp", [
         "-f",
-        "bestaudio[ext=webm][acodec=opus]/bestaudio",
+        "bestaudio",
+        "--no-playlist",
         "-o",
         "-",
         track.url
     ]);
 
-    const resource = createAudioResource(ytDlp.stdout, {
-        inputType: StreamType.WebmOpus
-    });
+    const resource = createAudioResource(ytDlp.stdout);
 
     player.guildId = guildId;
     player.play(resource);
