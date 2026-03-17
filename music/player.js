@@ -38,6 +38,29 @@ player.on(AudioPlayerStatus.Idle, () => {
     playNext(guildId);
 });
 
+function validateVoiceChannel(message) {
+    const userChannel = message.member.voice.channel;
+
+    if (!userChannel) {
+        message.reply("Join a voice channel first.");
+        return null;
+    }
+
+    const connection = connections.get(message.guild.id);
+
+    if (!connection) {
+        message.reply("I'm not connected to a voice channel.");
+        return null;
+    }
+
+    if (connection.joinConfig.channelId !== userChannel.id) {
+        message.reply("You must be in my voice channel to use this command.");
+        return null;
+    }
+
+    return connection;
+}
+
 function join(message) {
     const userChannel = message.member.voice.channel;
 
@@ -163,5 +186,6 @@ module.exports = {
     join,
     playStream,
     player,
-    getConnection
+    getConnection,
+    validateVoiceChannel
 };
