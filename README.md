@@ -1,4 +1,4 @@
-# AlienBot v0.1.0
+# AlienBot
 
 Discord music bot built with Node.js and discord.js. It allows users in a voice channel to play music from YouTube searches or direct URLs from supported platforms such as YouTube and SoundCloud.
 
