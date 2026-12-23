@@ -1,16 +1,7 @@
-const queues = new Map();
+const { getSession } = require("./session");
 
 function getQueue(guildId) {
-    if (!queues.has(guildId)) {
-        queues.set(guildId, {
-            tracks: [],
-            playing: false,
-            textChannel: null,
-            currentTrack: null
-        });
-    }
-
-    return queues.get(guildId);
+    return getSession(guildId);
 }
 
 function addTrack(guildId, track) {

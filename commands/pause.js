@@ -9,7 +9,13 @@ module.exports = {
             return;
         }
 
-        const paused = player.player.pause();
+        const audioPlayer = player.getPlayer(message.guild.id);
+        
+        if (!audioPlayer) {
+            return message.reply("No audio player found.");
+        }
+        
+        const paused = audioPlayer.pause();
 
         if (!paused) {
             return message.reply("Nothing is currently playing.");

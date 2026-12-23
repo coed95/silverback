@@ -1,3 +1,5 @@
+const { getSession, findSession } = require("./session");
+
 const playdl = require("play-dl");
 
 const {
@@ -5,38 +7,10 @@ const {
     createAudioResource,
     joinVoiceChannel,
     AudioPlayerStatus,
-    StreamType
 } = require("@discordjs/voice");
 
 const { spawn } = require("node:child_process");
-const path = require("node:path");
 const queue = require("./queue");
-
-const player = createAudioPlayer();
-const connections = new Map();
-
-player.on("error", (error) => {
-    console.error("Audio player error:", error.message);
-});
-
-player.on(AudioPlayerStatus.Idle, () => {
-    const guildId = player.guildId;
-
-    if (!guildId) {
-        return;
-    }
-
-    const guildQueue = queue.getQueue(guildId);
-
-    if (!queue.hasTracks(guildId)) {
-        guildQueue.playing = false;
-        guildQueue.currentTrack = null;
-        
-        return;
-    }
-
-    playNext(guildId);
-});
 
 function validateVoiceChannel(message) {
     const userChannel = message.member.voice.channel;
@@ -46,7 +20,7 @@ function validateVoiceChannel(message) {
         return null;
     }
 
-    const connection = connections.get(message.guild.id);
+    const connection = getConnection(message.guild.id);
 
     if (!connection) {
         message.reply("I'm not connected to a voice channel.");
@@ -69,7 +43,9 @@ function join(message) {
         return null;
     }
 
-    const existingConnection = connections.get(message.guild.id);
+    const guildId = message.guild.id;
+    const session = getSession(guildId);
+    const existingConnection = session.connection;
 
     if (existingConnection) {
         const botChannelId = existingConnection.joinConfig.channelId;
@@ -84,12 +60,34 @@ function join(message) {
 
     const connection = joinVoiceChannel({
         channelId: userChannel.id,
-        guildId: message.guild.id,
+        guildId,
         adapterCreator: message.guild.voiceAdapterCreator
     });
 
-    connection.subscribe(player);
-    connections.set(message.guild.id, connection);
+    if (!session.player) {
+        session.player = createAudioPlayer();
+
+        session.player.on("error", (error) => {
+            console.error("Audio player error: ", error.message);
+        });
+
+        session.player.on(AudioPlayerStatus.Idle, () => {
+            if (findSession(guildId) !== session) {
+                return;
+            }
+
+            if (!queue.hasTracks(guildId)) {
+                session.playing = false;
+                session.currentTrack = null;
+                return;
+            }
+
+            playNext(guildId);
+        });
+    }
+
+    connection.subscribe(session.player);
+    session.connection = connection;
 
     return connection;
 }
@@ -168,8 +166,7 @@ function playNext(guildId) {
 
     const resource = createAudioResource(ytDlp.stdout);
 
-    player.guildId = guildId;
-    player.play(resource);
+    guildQueue.player.play(resource);
 
     guildQueue.playing = true;
 
@@ -179,13 +176,17 @@ function playNext(guildId) {
 }
 
 function getConnection(guildId) {
-    return connections.get(guildId);
+    return findSession(guildId)?.connection;
+}
+
+function getPlayer(guildId) {
+    return findSession(guildId)?.player;
 }
 
 module.exports = {
     join,
     playStream,
-    player,
+    getPlayer,
     getConnection,
     validateVoiceChannel
 };
